@@ -1,0 +1,30 @@
+{
+  "enabled": true,
+  "name": "Documentation Sync",
+  "description": "Monitors all TypeScript, JavaScript, and configuration files across both data-ai and perplexigrid projects. When source files change, triggers documentation updates to keep README and .kiro specs current with the codebase.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "data-ai/**/*.ts",
+      "data-ai/**/*.tsx",
+      "data-ai/**/*.js",
+      "data-ai/**/*.jsx",
+      "data-ai/**/*.json",
+      "data-ai/**/*.md",
+      "data-ai/**/*.config.*",
+      "perplexigrid/**/*.ts",
+      "perplexigrid/**/*.tsx",
+      "perplexigrid/**/*.js",
+      "perplexigrid/**/*.jsx",
+      "perplexigrid/**/*.json",
+      "perplexigrid/**/*.md",
+      "perplexigrid/**/*.config.*",
+      "perplexigrid/**/*.toml"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Source files have been modified in the repository. Use context-7 MCP to check kiro documentation process and standards, then analyze the changed files and update the appropriate documentation (README.md or .kiro specs or steering) to reflect any new features, API changes, architectural updates, or configuration modifications. Ensure documentation stays synchronized with the current codebase state and follows established documentation standards."
+  }
+}

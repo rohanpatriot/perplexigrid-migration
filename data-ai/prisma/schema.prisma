@@ -1,0 +1,148 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts Account[]
+  sessions Session[]
+  projects Project[]
+
+  @@map("users")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verificationtokens")
+}
+
+model Project {
+  id           String   @id @default(cuid())
+  name         String
+  description  String?
+  userId       String
+  sourcesCount Int      @default(0)
+  widgetsCount Int      @default(0)
+  theme        String   @default("default")
+  sharedWith   String[] @default([])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  widgets     Widget[]
+  dataSources DataSource[]
+  messages    Message[]
+  shares      ProjectShare[]
+  
+  @@index([userId])
+  @@index([createdAt])
+  @@map("projects")
+}
+
+model Widget {
+  id        String   @id @default(cuid())
+  projectId String
+  name      String
+  type      String
+  data      Json
+  position  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  
+  @@index([projectId, position])
+  @@map("widgets")
+}
+
+model DataSource {
+  id          String   @id @default(cuid())
+  projectId   String
+  name        String
+  path        String
+  isLink      Boolean  @default(false)
+  addedByAI   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  
+  @@index([projectId])
+  @@map("data_sources")
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  projectId String
+  content   String
+  fromUser  Boolean
+  createdAt DateTime @default(now())
+  
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  
+  @@index([projectId, createdAt])
+  @@map("messages")
+}
+
+model ProjectShare {
+  id         String    @id @default(cuid())
+  projectId  String    @unique
+  shareToken String    @unique @default(cuid())
+  permission String    @default("view")
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+  
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  
+  @@index([shareToken])
+  @@map("project_shares")
+}
