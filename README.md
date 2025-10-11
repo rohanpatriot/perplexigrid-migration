@@ -81,6 +81,7 @@ Comprehensive documentation is available in the `.kiro/steering/` directory:
 - Architecture overview and design principles
 - Widget system documentation (21+ widget types)
 - AI integration patterns and Perplexity Sonar API usage
+- Chat interface implementation and AI conversation system
 - Database schema and API documentation
 - Frontend and backend architecture guides
 
@@ -90,16 +91,16 @@ This is an active migration project. The original PerplexiGrid implementation se
 
 ## Technology Stack Comparison
 
-| Feature | Original (PerplexiGrid) | Target (Data-AI) |
-|---------|------------------------|-------------------|
-| Framework | React + Vite | Next.js 15 |
-| UI Library | Material-UI 7 | shadcn/ui |
-| Styling | Emotion + Tailwind | Tailwind CSS 4 |
-| Backend | Supabase | Google Cloud |
-| Database | PostgreSQL (Supabase) | Google Cloud SQL |
-| ORM | Supabase Client | Prisma |
-| Auth | Supabase Auth | Google OAuth |
-| Charts | Apache ECharts | Apache ECharts |
+| Feature    | Original (PerplexiGrid) | Target (Data-AI) |
+| ---------- | ----------------------- | ---------------- |
+| Framework  | React + Vite            | Next.js 15       |
+| UI Library | Material-UI 7           | shadcn/ui        |
+| Styling    | Emotion + Tailwind      | Tailwind CSS 4   |
+| Backend    | Supabase                | Google Cloud     |
+| Database   | PostgreSQL (Supabase)   | Google Cloud SQL |
+| ORM        | Supabase Client         | Prisma           |
+| Auth       | Supabase Auth           | Google OAuth     |
+| Charts     | Apache ECharts          | Apache ECharts   |
 
 ## Contributing
 

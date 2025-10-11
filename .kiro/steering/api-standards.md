@@ -1,106 +1,65 @@
 ---
+title: API Standards
 inclusion: fileMatch
 fileMatchPattern: "app/api/**/*"
+description: Response envelopes, validation flow, and error handling rules for PerplexiGrid API routes.
+tags:
+  - api
+  - backend
+  - standards
 ---
 
-# API Standards and Conventions
+# Purpose
 
-## Response Utilities
+All API routes must produce predictable responses, enforce validation, and log meaningful telemetry. This document defines the patterns shared across the Next.js rebuild.
 
-All API routes must use the standardized response utilities from `@/lib/api-response`:
+## Response Helpers
 
-### Required Imports
+Always interact with `@/lib/api-response`:
+
 ```typescript
-import { 
-  createErrorResponse, 
-  createSuccessResponse, 
-  validateRequiredFields, 
-  APIError 
+import {
+  createSuccessResponse,
+  createErrorResponse,
+  validateRequiredFields,
+  APIError,
 } from '@/lib/api-response';
 ```
 
-### Error Handling Pattern
-```typescript
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    
-    // 1. Validate required fields first
-    const validationError = validateRequiredFields(body, ['requiredField']);
-    if (validationError) {
-      return createErrorResponse(validationError, 400);
-    }
-    
-    // 2. Business logic
-    const result = await businessLogic(body);
-    
-    // 3. Return success response
-    return createSuccessResponse(result, 201);
-    
-  } catch (error) {
-    // 4. Handle errors consistently
-    if (error instanceof APIError) {
-      return createErrorResponse(error, error.status);
-    }
-    return createErrorResponse(error);
-  }
-}
-```
+### Success
 
-### Custom Error Throwing
-Use `APIError` class for business logic errors:
-```typescript
-// Specific error conditions
-if (!project) {
-  throw new APIError('Project not found', 404, 'PROJECT_NOT_FOUND');
-}
+- Use `createSuccessResponse(data, status?)`.
+- Default status is `200`; use `201` for creations and `204` for deletions.
+- Return plain objects—no extra wrappers.
 
-if (!hasPermission) {
-  throw new APIError('Insufficient permissions', 403, 'FORBIDDEN');
-}
+### Errors
 
-if (validationFails) {
-  throw new APIError('Invalid data format', 422, 'VALIDATION_ERROR');
-}
-```
+- Throw `APIError` for business logic issues: `new APIError('Project not found', 404, 'PROJECT_NOT_FOUND')`.
+- `createErrorResponse` ensures each payload includes `status`, `error`, `timestamp`.
+- Unexpected errors should bubble to `createErrorResponse(error)` without leaking stack traces.
 
-## Response Format Standards
+## Status Code Matrix
 
-### Success Responses
-- Use `createSuccessResponse(data, status)` for all success responses
-- Default status is 200, use 201 for creation, 204 for deletion
-- Return the actual data object, not wrapped in additional containers
+| Code | Scenario |
+|------|----------|
+| 200 | Successful `GET`/`PUT` |
+| 201 | Resource creation |
+| 204 | Resource deletion |
+| 400 | Input validation failure |
+| 401 | Authentication required |
+| 403 | Authenticated but unauthorized |
+| 404 | Missing resource |
+| 410 | Expired share links / resources |
+| 422 | Semantic validation (e.g., AI payload invalid) |
+| 429 | Rate limit exceeded |
+| 500 | Unexpected server error |
 
-### Error Responses
-- All errors automatically include `error`, `status`, and `timestamp` fields
-- Error messages should be user-friendly and actionable
-- Include error codes for programmatic handling when needed
+## Validation Workflow
 
-### Status Code Guidelines
-- `200` - Successful GET, PUT operations
-- `201` - Successful POST (creation)
-- `204` - Successful DELETE
-- `400` - Bad Request (validation errors)
-- `401` - Unauthorized (not authenticated)
-- `403` - Forbidden (authenticated but no permission)
-- `404` - Not Found
-- `410` - Gone (expired resources like share links)
-- `422` - Unprocessable Entity (business logic validation)
-- `500` - Internal Server Error
+1. Parse JSON body with a timeout (`TimeoutHandler.withTimeout(request.json(), 5000, ...)`).
+2. Use `validateRequiredFields(body, ['field'])`; respond with 400 when missing.
+3. Perform authentication using NextAuth:
 
-## Validation Standards
-
-### Required Field Validation
-Always use `validateRequiredFields()` for request body validation:
-```typescript
-const validationError = validateRequiredFields(body, ['name', 'email']);
-if (validationError) {
-  return createErrorResponse(validationError, 400);
-}
-```
-
-### Authentication Checks
-Use consistent authentication patterns:
 ```typescript
 const session = await getServerSession(authOptions);
 if (!session?.user?.id) {
@@ -108,93 +67,39 @@ if (!session?.user?.id) {
 }
 ```
 
-### Authorization Checks
-Verify resource ownership and permissions:
+4. Authorize resource access via repositories.
+5. When AI responses are involved, validate with `AIResponseSchema`/`WidgetDataSchema` and return `422` on failure.
+
+## Logging & Metrics
+
+- `createErrorResponse` already logs unexpected errors; include contextual metadata in `APIError` messages.
+- Use `Logger`, `Metrics`, and `PerformanceMonitor` helpers where available (see `lib/monitoring.ts`).
+- Never log secrets, tokens, or end-user PII.
+
+## Testing Templates
+
 ```typescript
-const project = await prisma.project.findUnique({
-  where: { id: projectId, userId: session.user.id }
-});
+// Success response
+expect(res.status).toBe(200);
+expect(res.body).toEqual(expectedPayload);
 
-if (!project) {
-  throw new APIError('Project not found or access denied', 404, 'PROJECT_NOT_FOUND');
-}
-```
-
-## Logging Standards
-
-- All errors are automatically logged by `createErrorResponse()`
-- Include relevant context in error messages
-- Use structured logging for better debugging
-- Never log sensitive information (passwords, tokens, etc.)
-
-## Testing Standards
-
-### Error Response Testing
-```typescript
-// Test error responses
-expect(response.status).toBe(400);
-expect(response.body).toMatchObject({
+// Error response
+expect(res.status).toBe(400);
+expect(res.body).toMatchObject({
   error: expect.any(String),
   status: 400,
-  timestamp: expect.any(String)
+  timestamp: expect.any(String),
 });
 ```
 
-### Success Response Testing
-```typescript
-// Test success responses
-expect(response.status).toBe(200);
-expect(response.body).toEqual(expectedData);
-```
+## AI-specific Considerations
 
-## AI Response Validation Standards
+- Validate AI payloads with Zod; throw `APIError('Invalid AI response format', 422, 'AI_VALIDATION_ERROR')` when parsing fails.
+- Use `AIResponseProcessor` for sanitization and fallback generation.
+- Record metrics for provider failures (`ai.request.error`, `ai.request.fallback`).
 
-### Zod Schema Validation
-All AI responses must be validated using the schemas from `@/lib/ai/validation`:
+## Cross-References
 
-```typescript
-import { AIResponseSchema, WidgetDataSchema } from '@/lib/ai/validation';
-
-// Validate complete AI response
-const validatedResponse = AIResponseSchema.parse(aiResponse);
-
-// Validate individual widget data
-const validatedWidget = WidgetDataSchema.parse(widgetData);
-```
-
-### Widget Type Validation
-Use discriminated union for type-safe widget validation:
-```typescript
-// Type-safe widget handling
-switch (validatedWidget.type) {
-  case 'LineChart':
-    // TypeScript knows this is LineChart data
-    return renderLineChart(validatedWidget.data);
-  case 'KPI':
-    // TypeScript knows this is KPI data
-    return renderKPI(validatedWidget.data);
-  // ... other widget types
-}
-```
-
-### Error Handling for AI Validation
-```typescript
-try {
-  const validatedResponse = AIResponseSchema.parse(aiResponse);
-  return createSuccessResponse(validatedResponse);
-} catch (error) {
-  if (error instanceof z.ZodError) {
-    throw new APIError('Invalid AI response format', 422, 'AI_VALIDATION_ERROR');
-  }
-  throw error;
-}
-```
-
-## Migration Notes
-
-When migrating from the original PerplexiGrid Supabase implementation:
-- Replace Supabase error handling with APIError class
-- Use createErrorResponse/createSuccessResponse instead of direct Response.json()
-- Maintain the same HTTP status codes and error messages for compatibility
-- Preserve all existing API contracts and response structures
-- **AI Integration**: Use Zod validation schemas for all AI responses to ensure type safety
+- `.kiro/steering/ai-integration-playbook.md` – streaming logic and fallback expectations.
+- `.kiro/steering/tech.md` – stack overview and repository usage.
+- `.kiro/specs/perplexigrid-migration/requirements.md` – Requirement 1 (Core Dashboard System) and Requirement 2 (AI Integration).

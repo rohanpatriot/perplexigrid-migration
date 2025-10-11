@@ -1,8 +1,35 @@
+---
+title: PerplexiGrid Migration – Requirements
+specId: perplexigrid-migration
+phase: requirements
+status: in-progress
+owners:
+  - huntsyea
+lastUpdated: 2025-03-10
+tags:
+  - migration
+  - dashboards
+  - ai
+---
+
 # PerplexiGrid Migration Requirements
 
 ## Introduction
 
 This document outlines the requirements for rebuilding PerplexiGrid inside the `data-ai/` directory using modern Next.js 15, shadcn/ui, and Google Cloud services while preserving every core capability from the original system. The goal is to create a production-ready, maintainable reimplementation that matches PerplexiGrid's functionality but leverages the new technology stack.
+
+## Scope
+
+- Google-authenticated Next.js 15 dashboard experience in `data-ai/`.
+- AI-assisted widget creation, editing, and validation that matches legacy behavior.
+- Support for 21+ widget types, data sources (uploads & links), exports, and sharing foundations.
+- Infrastructure alignment with Google Cloud SQL, Cloud Storage, and Vertex AI fallback.
+
+## Out of Scope (Track in `future.md`)
+
+- Real-time collaboration and multi-user editing.
+- External connector integrations beyond file/url sources.
+- Automated performance dashboards and advanced analytics not present in legacy.
 
 ## Requirements
 

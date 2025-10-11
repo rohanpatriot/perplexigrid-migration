@@ -46,7 +46,7 @@ export function validateRequiredFields(
   requiredFields: string[]
 ): string | null {
   for (const field of requiredFields) {
-    if (!body[field]) {
+    if (body[field] === undefined || body[field] === null) {
       return `Missing required field: ${field}`;
     }
   }

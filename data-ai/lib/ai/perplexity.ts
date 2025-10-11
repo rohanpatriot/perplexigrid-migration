@@ -1,13 +1,20 @@
-import { AIRequest, AIResponse, Message, PerplexityAPIResponse, DashboardMode } from './types';
-import { APIError } from '../api-response';
+import {
+  AIRequest,
+  AIResponse,
+  Message,
+  PerplexityAPIResponse,
+  DashboardMode,
+} from "./types";
+import { APIError } from "../api-response";
 
 export class PerplexityService {
-  private static readonly API_URL = 'https://api.perplexity.ai/chat/completions';
+  private static readonly API_URL =
+    "https://api.perplexity.ai/chat/completions";
   private static readonly API_KEY = process.env.PERPLEXITY_API_KEY;
 
   static async generateDashboard(request: AIRequest): Promise<AIResponse> {
     if (!this.API_KEY) {
-      throw new APIError('Perplexity API key not configured', 500);
+      throw new APIError("Perplexity API key not configured", 500);
     }
 
     try {
@@ -15,19 +22,21 @@ export class PerplexityService {
       const userPrompt = this.buildUserPrompt(request);
 
       const response = await this.callPerplexityAPI(systemPrompt, [
-        { role: 'user', content: userPrompt }
+        { role: "user", content: userPrompt },
       ]);
 
       return this.parseResponse(response, request.mode);
     } catch (error) {
-      console.error('Perplexity API error:', error);
-      
+      console.error("Perplexity API error:", error);
+
       if (error instanceof APIError) {
         throw error;
       }
-      
+
       throw new APIError(
-        `Perplexity API request failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        `Perplexity API request failed: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`,
         500
       );
     }
@@ -38,18 +47,15 @@ export class PerplexityService {
     messages: Message[]
   ): Promise<PerplexityAPIResponse> {
     const response = await fetch(this.API_URL, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'accept': 'application/json',
-        'content-type': 'application/json',
-        'Authorization': `Bearer ${this.API_KEY}`,
+        accept: "application/json",
+        "content-type": "application/json",
+        Authorization: `Bearer ${this.API_KEY}`,
       },
       body: JSON.stringify({
-        model: 'sonar-pro',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          ...messages,
-        ],
+        model: "sonar-pro",
+        messages: [{ role: "system", content: systemPrompt }, ...messages],
       }),
     });
 
@@ -64,40 +70,39 @@ export class PerplexityService {
     return await response.json();
   }
 
-  private static buildSystemPrompt(mode: AIRequest['mode']): string {
+  private static buildSystemPrompt(mode: AIRequest["mode"]): string {
     return this.systemPrompts[mode];
   }
 
   private static buildUserPrompt(request: AIRequest): string {
     const { mode, query, context } = request;
-    
+
     let formattedPrompt = this.systemPrompts[mode];
 
     formattedPrompt = formattedPrompt
-      .replace('{{userMessage}}', query || 'Default user message.')
+      .replace("{{userMessage}}", query || "Default user message.")
       .replace(
-        '{{structuredDataSource}}',
-        JSON.stringify(context?.dataSources || 'NONE', null, 2)
+        "{{structuredDataSource}}",
+        JSON.stringify(context?.dataSources || "NONE", null, 2)
       );
 
-    if (mode === 'r1' || mode === 'r2') {
+    if (mode === "r1" || mode === "r2") {
       formattedPrompt = formattedPrompt
         .replace(
-          '{{previousWidgetsJSON}}',
-          JSON.stringify(context?.currentWidgets || 'NONE', null, 2)
+          "{{previousWidgetsJSON}}",
+          JSON.stringify(context?.currentWidgets || "NONE", null, 2)
         )
         .replace(
-          '{{chatHistory}}',
-          JSON.stringify(context?.chatHistory || 'NONE', null, 2)
+          "{{chatHistory}}",
+          JSON.stringify(context?.chatHistory || "NONE", null, 2)
         );
     }
 
-    if (mode === 'r2') {
-      formattedPrompt = formattedPrompt
-        .replace(
-          '{{focusedWidgetsData}}',
-          JSON.stringify(context?.referencedWidget || 'NONE', null, 2)
-        );
+    if (mode === "r2") {
+      formattedPrompt = formattedPrompt.replace(
+        "{{focusedWidgetsData}}",
+        JSON.stringify(context?.referencedWidget || "NONE", null, 2)
+      );
     }
 
     return formattedPrompt;
@@ -110,31 +115,35 @@ export class PerplexityService {
     try {
       const content = response.choices[0]?.message?.content;
       if (!content) {
-        throw new Error('No content in response');
+        throw new Error("No content in response");
       }
 
-      const cleanContent = content.replace(/```json|```/g, '').trim();
+      const cleanContent = content.replace(/```json|```/g, "").trim();
       const parsed = JSON.parse(cleanContent);
 
       if (!parsed.widgets || !Array.isArray(parsed.widgets)) {
-        throw new Error('Invalid response structure: missing or invalid widgets array');
+        throw new Error(
+          "Invalid response structure: missing or invalid widgets array"
+        );
       }
 
       return {
-        message: parsed.message || 'Dashboard updated successfully',
+        message: parsed.message || "Dashboard updated successfully",
         widgets: parsed.widgets,
         sources: parsed.sources || [],
         mode,
       };
     } catch (error) {
-      console.error('Failed to parse Perplexity response:', error);
+      console.error("Failed to parse Perplexity response:", error);
       throw new APIError(
-        `Failed to parse AI response: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        `Failed to parse AI response: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`,
         500
       );
     }
   }
-}
+
   private static readonly systemPrompts = {
     f1: `Context: You are an AI assistant helping to generate dynamic, interactive analytics dashboards based on natural language prompts. The user is building dashboards with editable widgets including charts, single-value metrics, and textual insights. You need to return ONLY the JSON, with no commentary or explanation.
 

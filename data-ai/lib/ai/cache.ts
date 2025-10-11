@@ -19,12 +19,58 @@ export class AIResponseCache {
       mode: request.mode,
       query: request.query.toLowerCase().trim(),
       projectId: request.projectId,
-      // Include relevant context for cache key
-      dataSourcesCount: request.context?.dataSources?.length || 0,
-      hasCurrentWidgets: (request.context?.currentWidgets?.length || 0) > 0,
+      // Enhanced fingerprinting for better cache invalidation
+      dataSourcesFingerprint: this.generateDataSourcesFingerprint(request.context?.dataSources || []),
+      widgetsFingerprint: this.generateWidgetsFingerprint(request.context?.currentWidgets || []),
+      referencedWidgetId: request.context?.referencedWidget?.id || null,
     };
 
     return JSON.stringify(keyData);
+  }
+
+  /**
+   * Generate fingerprint for data sources to detect changes
+   */
+  private static generateDataSourcesFingerprint(dataSources: any[]): string {
+    if (!dataSources || dataSources.length === 0) {
+      return 'none';
+    }
+
+    const fingerprint = dataSources
+      .map(ds => `${ds.id}:${ds.name}:${ds.isLink}:${ds.addedByAI}`)
+      .sort()
+      .join('|');
+
+    return this.hashString(fingerprint);
+  }
+
+  /**
+   * Generate fingerprint for widgets to detect changes
+   */
+  private static generateWidgetsFingerprint(widgets: any[]): string {
+    if (!widgets || widgets.length === 0) {
+      return 'none';
+    }
+
+    const fingerprint = widgets
+      .map(w => `${w.id}:${w.type}:${JSON.stringify(w.data)}:${w.position}`)
+      .sort()
+      .join('|');
+
+    return this.hashString(fingerprint);
+  }
+
+  /**
+   * Simple hash function for fingerprinting
+   */
+  private static hashString(str: string): string {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+      const char = str.charCodeAt(i);
+      hash = ((hash << 5) - hash) + char;
+      hash = hash & hash; // Convert to 32-bit integer
+    }
+    return Math.abs(hash).toString(36);
   }
 
   /**
@@ -157,5 +203,105 @@ export class AIResponseCache {
     if (removedCount > 0) {
       console.log(`Invalidated ${removedCount} cache entries for project ${projectId}`);
     }
+  }
+
+  /**
+   * Invalidate cache when data sources change
+   */
+  static invalidateOnDataSourceChange(projectId: string, dataSourceId?: string): void {
+    let removedCount = 0;
+
+    for (const [key, entry] of this.cache.entries()) {
+      try {
+        const keyData = JSON.parse(key);
+        if (keyData.projectId === projectId) {
+          // Invalidate all cache entries for the project when data sources change
+          // since the fingerprint will be different
+          this.cache.delete(key);
+          removedCount++;
+        }
+      } catch (error) {
+        this.cache.delete(key);
+        removedCount++;
+      }
+    }
+
+    if (removedCount > 0) {
+      console.log(`Invalidated ${removedCount} cache entries due to data source change in project ${projectId}`);
+    }
+  }
+
+  /**
+   * Invalidate cache when widgets change
+   */
+  static invalidateOnWidgetChange(projectId: string, widgetId?: string): void {
+    let removedCount = 0;
+
+    for (const [key, entry] of this.cache.entries()) {
+      try {
+        const keyData = JSON.parse(key);
+        if (keyData.projectId === projectId) {
+          // Invalidate all cache entries for the project when widgets change
+          // since the fingerprint will be different
+          this.cache.delete(key);
+          removedCount++;
+        }
+      } catch (error) {
+        this.cache.delete(key);
+        removedCount++;
+      }
+    }
+
+    if (removedCount > 0) {
+      console.log(`Invalidated ${removedCount} cache entries due to widget change in project ${projectId}`);
+    }
+  }
+
+  /**
+   * Smart invalidation based on request similarity
+   */
+  static invalidateSimilarRequests(request: AIRequest): void {
+    const targetProjectId = request.projectId;
+    let removedCount = 0;
+
+    for (const [key, entry] of this.cache.entries()) {
+      try {
+        const keyData = JSON.parse(key);
+        if (keyData.projectId === targetProjectId) {
+          // For r1/r2 modes, invalidate more aggressively since context matters more
+          if (request.mode === 'r1' || request.mode === 'r2') {
+            this.cache.delete(key);
+            removedCount++;
+          }
+          // For f1/l1 modes, only invalidate if query is very similar
+          else if (this.areQueriesSimilar(keyData.query, request.query.toLowerCase().trim())) {
+            this.cache.delete(key);
+            removedCount++;
+          }
+        }
+      } catch (error) {
+        this.cache.delete(key);
+        removedCount++;
+      }
+    }
+
+    if (removedCount > 0) {
+      console.log(`Invalidated ${removedCount} similar cache entries`);
+    }
+  }
+
+  /**
+   * Check if two queries are similar enough to invalidate cache
+   */
+  private static areQueriesSimilar(query1: string, query2: string): boolean {
+    // Simple similarity check - can be enhanced with more sophisticated algorithms
+    const words1 = new Set(query1.split(/\s+/));
+    const words2 = new Set(query2.split(/\s+/));
+    
+    const intersection = new Set([...words1].filter(x => words2.has(x)));
+    const union = new Set([...words1, ...words2]);
+    
+    const similarity = intersection.size / union.size;
+    return similarity > 0.7; // 70% similarity threshold
   }
 }

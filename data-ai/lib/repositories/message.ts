@@ -2,12 +2,13 @@ import { Message } from '@prisma/client';
 import { BaseRepository } from './base';
 
 export class MessageRepository extends BaseRepository {
-  static async findByProjectId(projectId: string): Promise<Message[]> {
+  static async findByProjectId(projectId: string, limit?: number): Promise<Message[]> {
     this.validateProjectId(projectId);
     try {
       return await this.prisma.message.findMany({
         where: { projectId },
         orderBy: { createdAt: 'asc' },
+        ...(limit && { take: limit }),
       });
     } catch (error) {
       this.handleError(error, 'fetching messages');

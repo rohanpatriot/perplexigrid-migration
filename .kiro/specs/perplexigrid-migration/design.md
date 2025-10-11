@@ -1,8 +1,28 @@
+---
+title: PerplexiGrid Migration – Design
+specId: perplexigrid-migration
+phase: design
+status: in-progress
+owners:
+  - huntsyea
+lastUpdated: 2025-03-10
+tags:
+  - design
+  - architecture
+  - migration
+---
+
 # PerplexiGrid Migration Design Document
 
 ## Overview
 
 This document outlines the technical design for rebuilding PerplexiGrid using Next.js 15, shadcn/ui, Google Cloud services, and the Vercel AI SDK. The design preserves all core functionality while modernizing the technology stack and improving maintainability.
+
+## Scope & Goals
+
+- Mirror legacy PerplexiGrid behavior while upgrading architecture and tooling.
+- Enforce AI validation workflows and server-side caching strategies.
+- Provide modular widget rendering and export surfaces ready for future collaboration features.
 
 ## Architecture
 

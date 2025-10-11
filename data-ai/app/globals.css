@@ -1,6 +1,36 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* React Grid Layout styles */
+@import "react-grid-layout/css/styles.css";
+
+/* Minimal react-resizable styles (local copy) */
+.react-resizable {
+  position: relative;
+}
+
+.react-resizable-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  bottom: 0;
+  right: 0;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 0 0 8px 0;
+  cursor: se-resize;
+  touch-action: none;
+}
+
+.react-resizable-handle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-left: none;
+  border-top: none;
+  border-radius: 0 0 8px 0;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

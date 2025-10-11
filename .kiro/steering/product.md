@@ -1,29 +1,60 @@
+---
+title: PerplexiGrid Product Overview
+inclusion: always
+description: Strategic guidance for the PerplexiGrid AI analytics experience and its Next.js 15 rebuild.
+tags:
+  - product
+  - strategy
+  - perplexigrid
+---
+
 # Product Overview
 
-## PerplexiGrid
+## Mission
 
-PerplexiGrid is an AI-powered analytics platform that enables rapid dashboard creation by combining user data sources with live web search capabilities. Built as a Perplexity Sonar API wrapper, it transforms natural language queries into interactive dashboards instantly.
+PerplexiGrid empowers business teams to create insight-rich dashboards in minutes by translating natural language into curated visualizations. The platform pairs user-provided data with live intelligence from Perplexity Sonar so that decision makers can iterate on analytics without developer support.
 
-### Core Value Proposition
-- **Natural Language Interface**: Users describe what they want to visualize, AI generates appropriate dashboards
-- **Live Data Integration**: Combines user-uploaded data with real-time web search results via Perplexity Sonar API
-- **Comprehensive Visualizations**: 25+ widget types including charts, KPIs, tables, maps, and media widgets
-- **Collaborative Workflow**: Chat-based refinement of dashboards with context-aware AI responses
+## Target Personas
 
-### Key Features
-- AI-powered dashboard generation using Perplexity Sonar API (f1, r1, r2, l1 modes)
-- Drag-and-drop grid layout with automatic saving
-- Multiple data source support (file uploads, URLs, AI-discovered sources)
-- Export capabilities (PDF, PNG, shareable links)
-- Theme presets with live preview
-- Real-time collaboration (planned)
+- **Operations analysts** – need rapid exploration of KPIs, trends, and anomalies without SQL.
+- **Product and growth teams** – compare experiments, funnels, and user cohorts across internal and external data.
+- **Executives and clients** – consume concise dashboards that stay up-to-date via AI-driven refresh cycles.
 
-## Data-AI Project
+## Value Pillars
 
-The `data-ai/` directory contains a Next.js 15 application that serves as the modern reimplementation of PerplexiGrid, leveraging shadcn/ui components and Google Cloud services for enhanced performance and maintainability.
+- **Language-first authoring** – conversational prompts orchestrate widget creation, refinement, and deletion.
+- **Hybrid data context** – seamlessly blends uploaded files, connected sources, and live web research.
+- **Comprehensive visualization suite** – 21+ widget types spanning charts, metrics, media, and timelines.
+- **Collaboration and distribution** – export journeys, shared links, and upcoming multi-user access.
+- **Trust and guardrails** – validated AI output, structured error handling, and Google-authenticated access.
 
-### Migration Goals
-- Preserve all core PerplexiGrid functionality
-- Modernize tech stack (Next.js 15, shadcn/ui, Google Cloud)
-- Improve performance and developer experience
-- Maintain compatibility with Perplexity Sonar API integration patterns
+## Core Experience Scenarios
+
+- **New dashboard kick-off** – user authenticates with Google, selects a project, and submits an f1 prompt that seeds widgets alongside AI-authored narrative context.
+- **Iterative refinement** – follow-up prompts (r1) update layouts, add comparisons, and cite data sources; r2 edits target widgets with precision.
+- **Lightweight embeds** – l1 mode generates minimal surfaces for mobile/embedded environments without live web fetches.
+- **Insights distribution** – users export PNG/PDF summaries or share read-only access once collaboration phases land.
+
+## Migration Objectives (Next.js 15 “data-ai/”)
+
+- **Parity-first rebuild** – replicate every behavior from `perplexigrid/` while migrating to App Router, server actions, and shadcn/ui primitives.
+- **Modern cloud alignment** – standardize on Google Cloud SQL, Cloud Storage, and Vertex AI for Gemini fallback.
+- **Performance guarantees** – meet steering performance targets (≤2s desktop load, responsive mobile layouts) and maintain AI caching strategies.
+- **Developer ergonomics** – Prisma-based repositories, Context-7 MCP research gate, Zod validation, and consistent lint/test tooling.
+- **Observability uplift** – structured logging, rate limiting, and standardized error envelopes designed for GCP monitoring.
+
+## Success Metrics
+
+- **Dashboard creation** – 90% of first-time users complete an AI-seeded dashboard within five minutes.
+- **Widget accuracy** – validated AI responses deliver schema-compliant widgets ≥98% of the time.
+- **Performance** – median dashboard load ≤2s on desktop / ≤3s on mobile with 95th percentile streaming latencies <5s.
+- **Adoption** – weekly active projects (unique Google accounts) increases by 25% within the first quarter of migration readiness.
+- **Reliability** – error-rate of AI routes <1% after Gemini fallback and validation guardrails.
+
+## Reference Materials
+
+- `perplexigrid/.kiro/steering/product.md` – legacy product narrative for comparison.
+- `.kiro/steering/tech.md` – authoritative stack and tooling decisions.
+- `.kiro/steering/structure.md` – repository layout, naming standards, and import patterns.
+- `.kiro/specs/perplexigrid-migration/requirements.md` – contract-level requirements that back this overview.
+- `.kiro/steering/api-standards.md` & `.kiro/steering/ai-integration-playbook.md` – response, validation, and AI orchestration guardrails.

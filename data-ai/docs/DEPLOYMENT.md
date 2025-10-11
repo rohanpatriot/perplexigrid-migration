@@ -12,6 +12,7 @@ This guide covers different deployment options for PerplexiGrid.
 ## Environment Setup
 
 1. Copy environment template:
+
    ```bash
    cp .env.example .env.local
    ```
@@ -27,16 +28,19 @@ Vercel provides the best integration with Next.js applications.
 #### Setup Steps:
 
 1. **Install Vercel CLI:**
+
    ```bash
    npm i -g vercel
    ```
 
 2. **Login to Vercel:**
+
    ```bash
    vercel login
    ```
 
 3. **Deploy:**
+
    ```bash
    vercel --prod
    ```
@@ -48,7 +52,16 @@ Vercel provides the best integration with Next.js applications.
 
 #### Vercel Configuration:
 
-Create `vercel.json`:
+The application includes an optimized `next.config.ts` with production-ready settings:
+
+- **Standalone output** for Docker deployment compatibility
+- **Image optimization** with WebP/AVIF formats and 31-day caching
+- **Security headers** (X-Frame-Options, X-Content-Type-Options, Referrer-Policy)
+- **Bundle optimization** with tree shaking and vendor chunking
+- **Caching strategy** with differentiated TTL for assets and API responses
+
+Optional `vercel.json` for custom configuration:
+
 ```json
 {
   "buildCommand": "pnpm build",
@@ -70,17 +83,20 @@ Railway offers simple deployment with built-in PostgreSQL.
 #### Setup Steps:
 
 1. **Install Railway CLI:**
+
    ```bash
    npm install -g @railway/cli
    ```
 
 2. **Login and Initialize:**
+
    ```bash
    railway login
    railway init
    ```
 
 3. **Add PostgreSQL:**
+
    ```bash
    railway add postgresql
    ```
@@ -127,6 +143,7 @@ Deploy to Google Cloud Run for serverless scaling.
 #### Setup Steps:
 
 1. **Build and push to Google Container Registry:**
+
    ```bash
    # Configure Docker for GCR
    gcloud auth configure-docker
@@ -153,6 +170,7 @@ Deploy to Google Cloud Run for serverless scaling.
 ### Google Cloud SQL
 
 1. **Create PostgreSQL instance:**
+
    ```bash
    gcloud sql instances create perplexigrid-db \
      --database-version=POSTGRES_15 \
@@ -161,12 +179,14 @@ Deploy to Google Cloud Run for serverless scaling.
    ```
 
 2. **Create database:**
+
    ```bash
    gcloud sql databases create perplexigrid \
      --instance=perplexigrid-db
    ```
 
 3. **Create user:**
+
    ```bash
    gcloud sql users create perplexigrid-user \
      --instance=perplexigrid-db \
@@ -241,9 +261,9 @@ For better performance, configure a CDN:
 - [ ] HTTPS enabled
 - [ ] Environment variables secured
 - [ ] Database access restricted
-- [ ] API rate limiting implemented
+- [x] API rate limiting implemented
 - [ ] CORS properly configured
-- [ ] Security headers set
+- [x] Security headers set (X-Frame-Options, X-Content-Type-Options, Referrer-Policy)
 - [ ] Regular security updates
 
 ## Troubleshooting
@@ -251,11 +271,13 @@ For better performance, configure a CDN:
 ### Common Issues
 
 1. **Database Connection Errors:**
+
    - Verify DATABASE_URL format
    - Check network connectivity
    - Ensure database user permissions
 
 2. **Authentication Issues:**
+
    - Verify OAuth redirect URIs
    - Check NEXTAUTH_URL matches domain
    - Ensure Google APIs are enabled
@@ -298,9 +320,11 @@ gcloud sql backups create \
 
 ### Application
 
-- Enable Next.js static optimization
+- ✅ Next.js static optimization enabled via `next.config.ts`
+- ✅ Bundle optimization with tree shaking and code splitting
+- ✅ Optimized package imports for UI components and charts
+- ✅ Caching strategies implemented (31-day assets, 5-minute API responses)
 - Use dynamic imports for large components
-- Implement proper caching strategies
 - Optimize database queries
 
 ### Database
@@ -312,7 +336,9 @@ gcloud sql backups create \
 
 ### Assets
 
-- Optimize images (WebP, AVIF)
+- ✅ Image optimization with WebP/AVIF formats configured
+- ✅ Extended image caching (31 days) for performance
+- ✅ SWC minification enabled for CSS and JavaScript
+- ✅ Compression enabled for all responses
 - Use Next.js Image component
 - Implement lazy loading
-- Minify CSS and JavaScript

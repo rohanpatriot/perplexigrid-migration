@@ -1,236 +1,129 @@
-# Technology Stack
+---
+title: Technology Stack
+inclusion: always
+description: Authoritative reference for platforms, libraries, and tooling used across the PerplexiGrid migration.
+tags:
+  - architecture
+  - technology
+  - stack
+---
 
-## Data-AI Project (Next.js 15 - Modern Implementation)
+# Technology Stack Overview
 
-### Core Framework
+The PerplexiGrid migration maintains a dual-track workspace: the modernized Next.js 15 application in `data-ai/` and the legacy Vite + Supabase implementation preserved in `perplexigrid/`. Steering and specs assume both projects stay available for parity checks and regression analysis.
 
-- **Next.js 15** with App Router and Turbopack for development
-- **React 19** with modern hooks and concurrent features
-- **TypeScript 5** for full type safety
+## Primary Stack — `data-ai/` (Next.js 15)
 
-### UI Framework & Styling
+### Core Platform
 
-- **shadcn/ui** components built on Radix UI primitives
-- **Tailwind CSS 4** for utility-first styling
-- **Lucide React** for consistent iconography
-- **next-themes** for dark/light mode support
+- **Next.js 15 App Router** with Server Actions, streaming, and Turbopack.
+- **React 19** running in strict mode; use server components when ergonomically sound.
+- **TypeScript 5.x** in strict mode with `@/*` path aliases and incremental builds.
 
-### Data Visualization
+### UI & Visualization
 
-- **Apache ECharts** with dynamic imports for chart components (consistent with PerplexiGrid)
-- **@xyflow/react** for node-based visualizations
-- **React Syntax Highlighter** for code display
+- **shadcn/ui** (Radix primitives + Tailwind CSS 4) as the baseline component library.
+- **Lucide React** icons and `next-themes` for automatic color scheme handling.
+- **Apache ECharts** dynamically imported for all chart widgets; heavy visualizations must be lazy-loaded.
+- **@xyflow/react** for future node-based canvases (keep payloads modular).
+- **React Syntax Highlighter** for AI-generated code artifacts and exports.
 
-### AI Integration
+### AI & Validation
 
-- **ai** package for Vercel AI SDK integration
-- **Perplexity Sonar API** for natural language processing and web search
-- **Gemini Flash 2.5** for switching to normal chat
-- **zod** for schema validation of AI responses
+- **Vercel AI SDK (`ai`)** driving streaming (`streamText`) and client hooks (`useChat`).
+- **Perplexity Sonar** as the primary completion provider.
+- **Vertex AI Gemini Flash 2.5** fallback via `@ai-sdk/google-vertex`.
+- **Zod** schemas in `lib/ai/validation.ts` cover all 22 widget types; keep schemas in sync with `.kiro/steering/widgets-playbook.md` as new widgets ship.
+- **AIResponseHandler** in `lib/ai/response-handler.ts` validates, persists, and logs streaming output—reuse it from routes or services instead of duplicating persistence logic.
+- **Rate limiting & monitoring** through `lib/rate-limit.ts` and `lib/monitoring.ts` with metrics hooks.
 
-### Backend & Database
+### Data & Backend Services
 
-- **Google Cloud SQL** with PostgreSQL
-- **Prisma ORM** for database management ✅ *Client configured in `lib/db.ts`*
-- **Google Cloud Storage** for file uploads
-- **Google Cloud Functions** for serverless API endpoints
+- **Google Cloud SQL (PostgreSQL)** accessed through Prisma; `lib/db.ts` implements the global singleton pattern.
+- **Repository layer** (`lib/repositories/**`) centralizes data access, error management, and domain rules.
+- **Google Cloud Storage** for uploads with signed URL workflows (`lib/storage/google-cloud.ts`).
+- **Next.js API routes** in `app/api/**` returning standardized envelopes from `lib/api-response.ts`.
 
-### Authentication
+### Auth & Security
 
-- **Google OAuth** via Next.js Auth or similar
-- **JWT** for session management
+- **NextAuth.js** with the Google OAuth provider and session callbacks for project scoping.
+- **JWT session tokens** by default; expand with refresh logic if future requirements demand.
+- **Structured errors** conforming to `.kiro/steering/api-standards.md` (status, message, timestamp).
+- **Request validation** via `lib/request-validation.ts` helper suite.
 
-### Development Tools
+### Developer Tooling
 
-- **ESLint 9** with Next.js configuration
-- **TypeScript** strict mode enabled
-- **Turbopack** for fast development builds
+- **pnpm** for package management (`pnpm install`, `pnpm dev`, `pnpm build`, `pnpm lint`).
+- **ESLint 9** with Next.js + TypeScript configs; Prettier optional but recommended.
+- **Vitest** and Playwright suites as test coverage matures (see specs for gatekeeping rules).
+- **Context-7 MCP** queries are required before tackling new tasks—log references in PR notes.
 
-## PerplexiGrid (Original - React + Vite)
+## Legacy Stack — `perplexigrid/`
 
-### Core Framework
+### Client (React + Vite)
 
-- **React 19** with Vite 6 build system
-- **TypeScript 5.7** for type safety
-- **React Router DOM 7** for client-side routing
+- **React 19 + Vite 6** with React Router 7 for navigation.
+- **Material UI 7**, Emotion, and Tailwind CSS 4 for styling.
+- **Apache ECharts 5.6**, `echarts-wordcloud`, and **React Grid Layout** powering widgets.
+- **Supabase Auth** client helpers and conversation management patterns.
 
-### UI Framework
+### Server (Supabase)
 
-- **Material-UI 7** (MUI) for component library
-- **Emotion** for CSS-in-JS styling
-- **Tailwind CSS 4** for utility classes
-- **Motion 12** for animations
+- **Supabase Edge Functions** (Deno) for Perplexity orchestration and AI prompts.
+- **PostgreSQL** with Row Level Security, stored procedures, and migrations.
+- **Supabase storage buckets** for uploaded assets.
 
-### Data Visualization
+### Export Utilities
 
-- **Apache ECharts 5.6** with echarts-for-react
-- **echarts-wordcloud** for word cloud widgets
-- **React Grid Layout** for drag-and-drop dashboard
+- **html2canvas**, **jsPDF**, and **nanoid** for legacy PNG/PDF rendering.
 
-### Backend
+Use the legacy project as behavioral truth when verifying parity, error messaging, and UX micro-interactions.
 
-- **Supabase** for database and authentication
-- **Supabase Edge Functions** (Deno runtime)
-- **PostgreSQL** with Row Level Security
+## Shared Cloud Dependencies
 
-### Export & Utilities
+| Capability           | Service / Library                     | Guidance |
+|----------------------|---------------------------------------|----------|
+| Observability        | Google Cloud Logging & Metrics        | Surface metrics via `lib/monitoring.ts` and label by feature. |
+| File Storage         | Google Cloud Storage                  | Use signed URL helpers; ensure deletions cascade. |
+| Secrets              | `.env.local`, `supabase/.env`         | Never commit secrets; document additions in specs until templates exist. |
+| Background Jobs      | Cron / Cloud Tasks (future)           | Track in `.kiro/specs/perplexigrid-migration/future.md`. |
 
-- **html2canvas** for screenshot generation
-- **jsPDF** for PDF exports
-- **nanoid** for unique ID generation
+## Command Reference
 
-## Common Development Commands
-
-### Data-AI (Next.js)
-
-```bash
-# Development
-npm run dev          # Start dev server with Turbopack
-npm run build        # Production build with Turbopack
-npm run start        # Start production server
-npm run lint         # Run ESLint
-
-# Package management
-npm install          # Install dependencies
-```
-
-### PerplexiGrid Client
+### Modern App (`data-ai/`)
 
 ```bash
-# Development
-npm run dev          # Start Vite dev server
-npm run build        # TypeScript compile + Vite build
-npm run preview      # Preview production build
-npm run lint         # Run ESLint
-
-# Package management
-npm install          # Install dependencies
+pnpm install
+pnpm dev             # Next.js dev server with Turbopack
+pnpm lint
+pnpm exec vitest     # once test suites land
+pnpm build && pnpm start
 ```
 
-### PerplexiGrid Server (Supabase)
+### Legacy Client & Supabase
 
 ```bash
-# Local development
-supabase start       # Start local Supabase stack
-supabase stop        # Stop local services
-supabase db reset    # Reset database with migrations
-supabase functions serve  # Serve edge functions locally
-
-# Deployment
-supabase db push     # Push schema changes
-supabase functions deploy  # Deploy edge functions
+cd perplexigrid/client && npm install && npm run dev
+cd perplexigrid/server && supabase start
+supabase db reset
+supabase functions serve
 ```
 
-## API Integration Patterns
+Run Supabase locally whenever behavior questions surface—its implementation remains the benchmark.
 
-### Perplexity Sonar API Modes
+## Decision Guardrails
 
-- **f1**: Full-featured dashboard generation with web search
-- **r1**: Context-aware dashboard updates
-- **r2**: Focused widget refinement
-- **l1**: Lightweight embedded mode for performance
+- Prefer **server actions** and `fetch` revalidation over ad-hoc client mutations.
+- All inputs must be validated with **Zod** or helpers before persistence or AI invocation.
+- **AI cache keys** must incorporate project + widget/data-source fingerprints (`lib/ai/cache.ts`).
+- **Dynamic imports** are required for heavy charts and large UI bundles.
+- Reuse **shadcn/ui** primitives and Tailwind tokens; avoid custom design systems.
+- Export flows must go through `lib/export/**` abstractions to keep parity with the legacy project.
 
-### Response Validation
+## References & Cross-Links
 
-- **Comprehensive Zod Schemas**: All AI responses validated using schemas in `lib/ai/validation.ts`
-- **Widget Type Safety**: Discriminated union schemas ensure type-safe widget data validation
-- **Supported Widget Types**: LineChart, BarChart, PieChart, KPI, Table, Text with extensible schema pattern
-- **AI Response Structure**: Validates message content, widget arrays, source URLs, and API mode
-- **TypeScript Integration**: Full type inference with `ValidatedAIResponse` and `ValidatedWidgetData` types
-- **Error Recovery**: Implement fallback UI for invalid or missing data
-- **Schema Evolution**: Extensible pattern allows adding new widget types without breaking changes
-
-## Development Process Requirements
-
-### Context-7 MCP Integration
-
-- **MANDATORY**: Before implementing any task, use Context-7 MCP to pull in proper documentation and best practices
-- Query Context-7 for framework-specific guidance (Next.js, Apache ECharts, shadcn/ui, etc.)
-- Validate implementation patterns against official documentation
-- Use Context-7 to resolve library-specific questions and edge cases
-
-### Implementation Workflow
-
-1. **Research Phase**: Use Context-7 MCP to gather relevant documentation
-2. **Planning Phase**: Review best practices and implementation patterns
-3. **Development Phase**: Follow documented patterns and conventions
-4. **Validation Phase**: Cross-reference implementation with official docs
-
-## Database Client Setup
-
-### Prisma Client Configuration
-
-The database client is configured in `data-ai/lib/db.ts` following Next.js best practices:
-
-```typescript
-import { PrismaClient } from '@prisma/client'
-
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined
-}
-
-export const prisma = globalForPrisma.prisma ?? new PrismaClient()
-
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma
-```
-
-**Key Features:**
-- **Global Instance Management**: Prevents multiple Prisma Client instances during development hot reloading
-- **Production Optimization**: Creates new instances in production for optimal performance
-- **Serverless Compatible**: Works seamlessly with Next.js serverless functions
-- **Extension Ready**: Can be easily extended with Prisma Accelerate or Optimize
-
-**Usage Pattern:**
-```typescript
-import { prisma } from '@/lib/db'
-
-// Use in API routes, server components, or server actions
-const users = await prisma.user.findMany()
-```
-
-### Repository Pattern Implementation
-
-The data access layer follows a repository pattern with a base class providing common utilities:
-
-```typescript
-// lib/repositories/base.ts - Base repository class ✅
-export abstract class BaseRepository {
-  protected static prisma = prisma;
-
-  protected static handleError(error: unknown, operation: string): never {
-    console.error(`Database error during ${operation}:`, error);
-    
-    if (error instanceof Error) {
-      throw new Error(`${operation} failed: ${error.message}`);
-    }
-    
-    throw new Error(`${operation} failed: Unknown error`);
-  }
-
-  protected static validateUserId(userId: string | undefined): asserts userId is string {
-    if (!userId) {
-      throw new Error('User ID is required for this operation');
-    }
-  }
-
-  protected static validateProjectId(projectId: string | undefined): asserts projectId is string {
-    if (!projectId) {
-      throw new Error('Project ID is required for this operation');
-    }
-  }
-}
-```
-
-**Key Features:**
-- **Consistent Error Handling**: Standardized error messages and logging across all repositories
-- **Input Validation**: TypeScript assertion functions for required parameters
-- **Shared Prisma Instance**: All repositories use the same optimized Prisma client
-- **Extensible Pattern**: Abstract base class allows for common functionality extension
-
-## Performance Considerations
-
-- Use dynamic imports for Apache ECharts to reduce bundle size
-- Implement virtual scrolling for large datasets
-- Cache AI responses appropriately
-- Optimize images with Next.js Image component (data-ai) or similar patterns
-- **Database**: Single Prisma Client instance prevents connection pool exhaustion
+- `.kiro/steering/structure.md` – file system layout, naming, and import conventions.
+- `.kiro/steering/api-standards.md` – response helpers, status codes, and validation flows.
+- `.kiro/steering/ai-integration-playbook.md` – streaming patterns and provider guidance.
+- `.kiro/steering/widgets-playbook.md` – widget taxonomy and rendering rules.
+- `.kiro/specs/perplexigrid-migration/design.md` – architectural decisions backing this stack.

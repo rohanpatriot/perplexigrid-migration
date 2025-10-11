@@ -1,0 +1,19 @@
+{
+  "enabled": true,
+  "name": "Task Completion Audit",
+  "description": "Monitors for task completion signals and triggers comprehensive audit of implementation against documentation and best practices. Reviews files and changes made during the task, checks implementation against official documentation via context-7 mcp, and provides thorough feedback on code quality, adherence to patterns, and potential improvements.",
+  "version": "1",
+  "when": {
+    "type": "userTriggered",
+    "patterns": [
+      "**/tasks.md",
+      "**/*tasks*.md",
+      "**/*completion*.md",
+      "**/*done*.md"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A task has been completed. Please conduct a thorough audit and review of the implementation of the last set of tasks:\n\n1. **Task Review**: Analyze what was accomplished and identify all files that were modified or created\n2. **Implementation Audit**: Review the code changes for:\n- Clearly accomplishing acceptance criteria and end result. \n   - Adherence to established patterns and conventions\n   - Code quality and maintainability\n   - Type safety and error handling\n   - Performance considerations\n   - Accessibility compliance\n3. **Documentation Compliance**: Use context-7 mcp to verify implementation against official documentation for:\n   - Framework best practices (Next.js, React, TypeScript)\n   - UI library patterns (shadcn/ui, AI Elements)\n   - Database and API patterns (Prisma, Next.js API routes)\n   - Any other libraries or frameworks used\n4. **Best Practice Validation**: Check for:\n   - Proper component composition and reusability\n   - Consistent styling and theming\n   - Appropriate use of hooks and state management\n   - Security considerations\n   - Testing readiness\n5. **Recommendations**: Provide specific, actionable feedback on:\n   - Areas for improvement\n   - Potential refactoring opportunities\n   - Missing error handling or edge cases\n   - Performance optimizations\n   - Documentation needs\n\nBe thorough and specific in your audit. Reference the steering documentation and implementation guidelines to ensure the work meets the project's standards."
+  }
+}

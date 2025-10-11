@@ -1,0 +1,29 @@
+Current Reality
+- Dashboard route renders the grid, chat, export/share, and data source panel (data-ai/app/(dashboard)/dashboard/[projectId]/page.tsx:129); widget registry covers 22 types with render logging (data-ai/components/widgets/widget-factory.tsx:11).
+- Prisma schema defines full domain models, but Cloud SQL connection and DIRECT_DATABASE_URL must be configured before running Prisma in production (data-ai/prisma/schema.prisma:9).
+- AI streaming pipeline validates and persists responses with Perplexity→Gemini fallback (data-ai/lib/ai/service.ts:24); useMessages selects f1/r1/r2 modes per spec (data-ai/hooks/use-messages.ts:57).
+- Google Cloud Storage uploads dedupe against final storage paths (data-ai/app/api/upload/route.ts:140).
+- Dev server config is fixed, but pnpm dev still needs a free port and complete environment variables; pnpm lint fails to run in the sandbox and must be debugged locally.
+
+Doc Alignment Issues
+- .kiro/steering/ai-integration-playbook.md still claims widget schemas are incomplete; update to match lib/ai/validation.ts coverage.
+- data-ai/docs/CONFIGURATION.md is corrupt and needs a full rewrite.
+- .kiro/specs/perplexigrid-migration/tasks.md should be reconciled with actual feature status; reopen tasks that remain incomplete.
+- reviews/tasks-4-9-review.md needs syncing with the current findings and updated blockers.
+
+Critical Dependencies
+- Provision Google Cloud SQL, Cloud Storage bucket, and Vertex AI access; load GOOGLE_CLOUD_CREDENTIALS_BASE64, GOOGLE_CLOUD_PROJECT_ID, GOOGLE_CLOUD_STORAGE_BUCKET (data-ai/docs/ENVIRONMENT_SETUP.md:45).
+- Set up Google OAuth credentials and NEXTAUTH secrets (data-ai/docs/ENVIRONMENT_SETUP.md:25).
+- Secure PERPLEXITY_API_KEY and ensure Vertex AI quotas cover fallback usage.
+- Validate pnpm, Prisma CLI, and lint/test commands in the target environment.
+
+Prioritized Roadmap
+1. Baseline readiness – fix CONFIGURATION.md, reconcile specs/docs, resolve dev-server port, and make pnpm lint/typecheck reliable.
+2. Core functionality hardening – parity test widgets/share/export/uploads/AI, ensure structured errors and observability per .kiro/steering/api-standards.md.
+3. Cloud integration & resilience – deploy Cloud SQL + Storage, run migrations, validate NextAuth and AI providers end-to-end, hook up monitoring.
+4. Quality gates & docs – complete Tasks 2.5/3.5/6.5/7.6/8.5/9.x/10.4 with Vitest suites, lint/typecheck gating, updated manuals, and synced specs.
+
+Immediate Next Steps
+- Bring pnpm dev back up by freeing the port or choosing a new one, loading .env.local, and confirming the app renders.
+- Rewrite data-ai/docs/CONFIGURATION.md and correct the AI playbook messaging before more engineers rely on them.
+- Update .kiro/specs/perplexigrid-migration/tasks.md with reopened/added subtasks reflecting the roadmap, citing relevant requirement IDs.
